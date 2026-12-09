@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/trigonometric.hpp>
 
 TrackballCamera::TrackballCamera() :
     m_theta(0.0f),
@@ -89,4 +91,17 @@ glm::mat4 TrackballCamera::perspective() const
         m_nearPlane,
         m_farPlane
     );
+}
+
+glm::vec3 TrackballCamera::cameraPlanPoint(float i, float j) const {
+    float width = 2 * glm::tan(glm::radians(m_fov));
+    float height = width / m_aspectRatio;
+
+    // distance du plan : 1
+    glm::vec3 front = glm::normalize(m_target - position());
+
+    float x = width * i - width / 2;
+    float y = height * j - height / 2;
+
+    return front + glm::vec3(x, y, 0);
 }

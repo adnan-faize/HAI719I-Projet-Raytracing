@@ -1,11 +1,13 @@
 #include "application.h"
 #include "imagergb.h"
+#include <cstdio>
 
 Application *g_application = nullptr;
 
 Application::Application(int argc, char **argv) :
     m_scene(nullptr),
     m_openGLRenderer(),
+    m_raytracingRenderer(),
     m_isFullScreen(false),
     m_screenWidth(1600),
     m_screenHeight(900),
@@ -81,6 +83,12 @@ void Application::keyboard(unsigned char keyPressed, int x, int y)
 
     case 'n': //Press n key to display normals
         m_openGLRenderer.toggleDisplayNormals();
+        break;
+
+    case 'r':
+        m_raytracingRenderer.uploadScene(*m_scene);
+        m_raytracingRenderer.renderScene().save("render.ppm");
+        printf("Wrote render.ppm\n");
         break;
 
     default:
@@ -197,4 +205,3 @@ void glutCallbackReshape(int width, int height)
 {
     g_application->reshape(width, height);
 }
-
