@@ -17,6 +17,8 @@ public:
   glm::mat4 perspective() const;
   glm::vec3 position() const;
 
+  glm::vec3 cameraPlanPoint(float i, float j) const;
+
 private:
   float m_theta;
   float m_phi;

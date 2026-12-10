@@ -70,6 +70,10 @@ void Application::keyboard(unsigned char keyPressed, int x, int y) {
     m_openGLRenderer.toggleDisplayNormals();
     break;
 
+  case 'r':
+    // TODO
+    break;
+
   default:
     break;
   }

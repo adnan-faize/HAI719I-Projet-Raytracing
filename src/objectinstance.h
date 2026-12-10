@@ -25,6 +25,8 @@ public:
   const glm::vec3 &translation() const;
   const glm::vec3 &rotation() const;
 
+  const PrimitiveInfo &primitiveInfo() const { return m_primitiveInfo; }
+
 private:
   void updateTransform();
 
