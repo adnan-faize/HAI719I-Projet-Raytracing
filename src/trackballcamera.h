@@ -3,37 +3,32 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
-class TrackballCamera
-{
+class TrackballCamera {
 public:
+  TrackballCamera();
 
-    TrackballCamera();
+  void resize(unsigned int width, unsigned int height);
+  void beginRotate(int x, int y);
+  void rotate(int x, int y);
+  void move(float dx, float dy);
+  void zoom(float delta);
 
-    void resize(unsigned int width, unsigned int height);
-    void beginRotate(int x, int y);
-    void rotate(int x, int y);
-    void move(float dx, float dy);
-    void zoom(float delta);
-
-    glm::mat4 view() const;
-    glm::mat4 perspective() const;
-    glm::vec3 position() const;
-
-    glm::vec3 cameraPlanPoint(float i, float j) const;
+  glm::mat4 view() const;
+  glm::mat4 perspective() const;
+  glm::vec3 position() const;
 
 private:
+  float m_theta;
+  float m_phi;
+  float m_radius;
 
-    float m_theta;
-    float m_phi;
-    float m_radius;
+  float m_fov;
+  float m_aspectRatio;
+  float m_nearPlane;
+  float m_farPlane;
 
-    float m_fov;
-    float m_aspectRatio;
-    float m_nearPlane;
-    float m_farPlane;
+  glm::vec3 m_target;
 
-    glm::vec3 m_target;
-
-    int m_lastMouseX;
-    int m_lastMouseY;
+  int m_lastMouseX;
+  int m_lastMouseY;
 };

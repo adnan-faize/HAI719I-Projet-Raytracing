@@ -14,9 +14,9 @@ CXX = g++
 LD = g++
 
 # C flags
-CFLAGS = 
+CFLAGS =
 # C++ flags
-CXXFLAGS = 
+CXXFLAGS =
 # C/C++ flags
 CPPFLAGS = -Wall -g
 # dependency-generation flags
