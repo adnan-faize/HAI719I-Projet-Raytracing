@@ -12,15 +12,6 @@
 
 RayTracingRenderer::RayTracingRenderer() {}
 
-glm::vec3 RayTracingRenderer::rayColor(bool hit, const Ray &ray,
-                                       const Intersection &intersection) {
-  if (hit) {
-    return 0.5f * (intersection.normal + glm::vec3(1.f));
-  }
-  float a = 0.5 * (glm::normalize(ray.direction()).y + 1.0);
-  return (1.f - a) * glm::vec3(1.0, 1.0, 1.0) + a * glm::vec3(0.5, 0.7, 1.0);
-}
-
 inline double random_double() {
   static std::uniform_real_distribution<double> distribution(0.0, 1.0);
   static std::mt19937 generator;
@@ -29,6 +20,57 @@ inline double random_double() {
 
 inline double random_double(double min, double max) {
   return min + (max - min) * random_double();
+}
+
+inline glm::vec3 random_unit_vector() {
+  while (true) {
+    glm::vec3 p(random_double(-1, 1), random_double(-1, 1),
+                random_double(-1, 1));
+    float lensq = glm::dot(p, p);
+    if (lensq > 1e-6f && lensq <= 1) {
+      return p / glm::sqrt(lensq);
+    }
+  }
+}
+
+glm::vec3 RayTracingRenderer::rayColor(int depth, const Ray &ray) {
+  if (depth <= 0) {
+    return glm::vec3(0);
+  }
+
+  Intersection intersection;
+  Intersection closestIntersection;
+  float closest = std::numeric_limits<float>::max();
+  bool hit = false;
+
+  for (auto &primitive : m_primitives) {
+    if (primitive->intersect(ray, intersection) &&
+        intersection.distance < closest) {
+      closest = intersection.distance;
+      closestIntersection = intersection;
+      hit = true;
+    }
+  }
+
+  if (hit) {
+    glm::vec3 n = closestIntersection.normal;
+    if (glm::dot(n, ray.direction()) > 0.f) {
+      n = -n;
+    }
+    glm::vec3 direction = n + random_unit_vector();
+    float dlen = glm::dot(direction, direction);
+    if (dlen < 1e-8f) {
+      direction = n;
+    }
+    return 0.5f *
+           rayColor(
+               depth - 1,
+               Ray(closestIntersection.position + 1e-4f * n,
+                   glm::normalize(
+                       direction))); // (intersection.normal + glm::vec3(1.f));
+  }
+  float a = 0.5 * (glm::normalize(ray.direction()).y + 1.0);
+  return (1.f - a) * glm::vec3(1.0, 1.0, 1.0) + a * glm::vec3(0.5, 0.7, 1.0);
 }
 
 Ray RayTracingRenderer::getRay(float x, float y, float pixelWidth,
@@ -47,12 +89,11 @@ Ray RayTracingRenderer::getRay(float x, float y, float pixelWidth,
 
   glm::vec3 origin = pos;
   if (defocus_angle > 0.f) {
-    glm::vec2 p;
-    do {
-      p = glm::vec2(random_double(-1, 1), random_double(-1, 1));
-    } while (glm::dot(p, p) >= 1.f);
-
-    origin = pos + defocus_radius * (p.x * right + p.y * up);
+    float r = std::sqrt(random_double());
+    float theta = 2.0 * glm::pi<float>() * random_double();
+    float dx = r * std::cos(theta);
+    float dy = r * std::sin(theta);
+    origin = pos + defocus_radius * (dx * right + dy * up);
   }
 
   return Ray(origin, focal_pt - origin);
@@ -63,8 +104,9 @@ ImageRGB RayTracingRenderer::renderScene() {
   const int height = 900;
   const int samples_per_pixel = 10;
   const int max_depth = 10;
-  const float defocus_angle = 0.6f;
-  const float focus_dist = 3.4f;
+  const float defocus_angle = 10.f;
+  const float focus_dist =
+      glm::distance(m_camera.position(), m_camera.target());
   ImageRGB image(width, height);
 
   const float invW = 1.f / (float)width;
@@ -82,21 +124,7 @@ ImageRGB RayTracingRenderer::renderScene() {
         Ray ray =
             getRay(x, y, invW, invH, defocus_angle, focus_dist, defocus_radius);
 
-        Intersection intersection;
-        Intersection closestIntersection;
-        float closest = std::numeric_limits<float>::max();
-        bool hit = false;
-
-        for (auto &primitive : m_primitives) {
-          if (primitive->intersect(ray, intersection) &&
-              intersection.distance < closest) {
-            closest = intersection.distance;
-            closestIntersection = intersection;
-            hit = true;
-          }
-        }
-
-        color += rayColor(hit, ray, closestIntersection);
+        color += rayColor(max_depth, ray);
       }
 
       image.pixel(w, h) = color / (float)samples_per_pixel;

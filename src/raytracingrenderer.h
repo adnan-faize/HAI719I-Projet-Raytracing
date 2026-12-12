@@ -13,8 +13,7 @@ public:
   ImageRGB renderScene();
 
 private:
-  glm::vec3 rayColor(bool hit, const Ray &ray,
-                     const Intersection &intersection);
+  glm::vec3 rayColor(int depth, const Ray &ray);
   Ray getRay(float x, float y, float pixelWidth, float pixelHeight,
              float defocus_angle, float focus_dist, float defocus_radius);
 
