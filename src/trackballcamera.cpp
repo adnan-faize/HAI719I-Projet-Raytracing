@@ -67,17 +67,21 @@ glm::mat4 TrackballCamera::perspective() const {
 }
 
 glm::vec3 TrackballCamera::cameraPlanPoint(float i, float j) const {
-  float width = 2 * glm::tan(glm::radians(m_fov));
-  float height = width / m_aspectRatio;
+  const float halfH = glm::tan(0.5f * glm::radians(m_fov));
+  const float halfW = halfH * m_aspectRatio;   
 
-  // distance du plan : 1
-  glm::vec3 pos = position();
+  glm::vec3 pos   = position();
   glm::vec3 front = glm::normalize(m_target - pos);
-  glm::vec3 right = glm::normalize(glm::cross(front, glm::vec3(0.f, 1.f, 0.f)));
-  glm::vec3 up = glm::normalize(glm::cross(right, front));
 
-  float x = width * i - width / 2.f;
-  float y = height * j - height / 2.f;
+  glm::vec3 worldUp(0.f, 1.f, 0.f);
+  if (glm::abs(glm::dot(front, worldUp)) > 0.9999f)
+    worldUp = glm::vec3(0.f, 0.f, 1.f);
+
+  glm::vec3 right = glm::normalize(glm::cross(front, worldUp));
+  glm::vec3 up    = glm::normalize(glm::cross(right, front));
+
+  float x = (2.f * i - 1.f) * halfW;
+  float y = (2.f * j - 1.f) * halfH;
 
   return pos + front + x * right + y * up;
 }
