@@ -1,12 +1,13 @@
 #include "application.h"
 #include "imagergb.h"
+#include <cstdio>
 
 Application *g_application = nullptr;
 
 Application::Application(int argc, char **argv)
-    : m_scene(nullptr), m_openGLRenderer(), m_isFullScreen(false),
-      m_screenWidth(1600), m_screenHeight(900), m_windowID(0),
-      m_mouseMovePressed(false), m_mouseRotatePressed(false),
+    : m_scene(nullptr), m_openGLRenderer(), m_rayTracingRenderer(),
+      m_isFullScreen(false), m_screenWidth(1600), m_screenHeight(900),
+      m_windowID(0), m_mouseMovePressed(false), m_mouseRotatePressed(false),
       m_mouseZoomPressed(false), m_lastX(0), m_lastY(0), m_lastZoom(0) {
   glutInit(&argc, argv);
   glutInitDisplayMode(GLUT_RGBA | GLUT_DEPTH | GLUT_DOUBLE);
@@ -71,7 +72,9 @@ void Application::keyboard(unsigned char keyPressed, int x, int y) {
     break;
 
   case 'r':
-    // TODO
+    m_rayTracingRenderer.uploadScene(*m_scene);
+    m_rayTracingRenderer.renderScene().save("output.png");
+    printf("Ray tracing image saved to output.png\n");
     break;
 
   default:

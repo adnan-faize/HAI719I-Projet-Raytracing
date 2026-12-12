@@ -2,6 +2,7 @@
 #define APPLICATION_H
 
 #include "openglrenderer.h"
+#include "raytracingrenderer.h"
 #include "scene.h"
 
 class Application {
@@ -19,6 +20,7 @@ public:
 private:
   Scene *m_scene;
   OpenGLRenderer m_openGLRenderer;
+  RayTracingRenderer m_rayTracingRenderer;
 
   bool m_isFullScreen;
   unsigned int m_screenWidth;

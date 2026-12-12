@@ -19,7 +19,6 @@
 #include <string>
 #include <vector>
 
-
 #include <float.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -55,14 +54,23 @@ int main(int argc, char **argv) {
 
   // Creating the scene
   g_mainScene.camera().zoom(0.5);
-  ObjectInstance sphereInstance(sphereID, ObjectInstance::Sphere);
+  ObjectInstance sphereInstance1(sphereID, ObjectInstance::Sphere);
+  ObjectInstance sphereInstance2(sphereID, ObjectInstance::Sphere);
   ObjectInstance squareInstance(squareID, ObjectInstance::Square);
+
+  sphereInstance1.setScaling(glm::vec3(0.5f, 0.5f, 0.5f));
+  sphereInstance1.setTranslation(glm::vec3(-1.0f, 0.f, 0.f));
+  sphereInstance2.setScaling(glm::vec3(0.5f, 0.5f, 0.5f));
+  sphereInstance2.setTranslation(glm::vec3(1.0f, 0.f, 0.f));
 
   squareInstance.setScaling(glm::vec3(5.0f, 5.0f, 1.0f));
   squareInstance.setRotation(glm::vec3(-M_PI / 2.0f, 0.0f, 0.f));
   squareInstance.setTranslation(glm::vec3(0.f, -1.0f, 0.f));
-  Scene::ObjectInstanceID sphereInstanceID =
-      g_mainScene.uploadObjectInstance(sphereInstance);
+
+  Scene::ObjectInstanceID sphereInstanceID1 =
+      g_mainScene.uploadObjectInstance(sphereInstance1);
+  Scene::ObjectInstanceID sphereInstanceID2 =
+      g_mainScene.uploadObjectInstance(sphereInstance2);
   Scene::ObjectInstanceID squareInstanceID =
       g_mainScene.uploadObjectInstance(squareInstance);
 
