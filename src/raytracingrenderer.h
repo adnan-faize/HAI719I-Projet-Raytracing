@@ -15,7 +15,8 @@ public:
 private:
   glm::vec3 rayColor(bool hit, const Ray &ray,
                      const Intersection &intersection);
-  Ray getRay(float x, float y, float pixelWidth, float pixelHeight);
+  Ray getRay(float x, float y, float pixelWidth, float pixelHeight,
+             float defocus_angle, float focus_dist, float defocus_radius);
 
   TrackballCamera m_camera;
   std::vector<Primitive *> m_primitives;

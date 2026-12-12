@@ -18,6 +18,7 @@ public:
   glm::vec3 position() const;
 
   glm::vec3 cameraPlanPoint(float i, float j) const;
+  glm::vec3 target() const { return m_target; }
 
 private:
   float m_theta;
