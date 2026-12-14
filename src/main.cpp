@@ -57,6 +57,10 @@ int main(int argc, char **argv) {
   squareMesh.load("data/unit_square_n.off");
   Scene::MeshID squareID = g_mainScene.addMesh(squareMesh);
 
+  Mesh elephantMesh;
+  elephantMesh.load("data/elephant_n.off");
+  Scene::MeshID elephanID = g_mainScene.addMesh(elephantMesh);
+
   // Creating the scene
   g_mainScene.camera().zoom(0.5);
 
@@ -64,6 +68,7 @@ int main(int argc, char **argv) {
   auto material_bubble = std::make_shared<Dielectric>(1.f / 1.5f);
   auto material_metalbase =
       std::make_shared<Metal>(glm::vec3(0.8f, 0.6f, 0.2f));
+  auto material = std::make_shared<Lambertian>(glm::vec3(0.8, 0.8, 0.0));
 
   ObjectInstance sphereGlass(sphereID, material_glass, ObjectInstance::Sphere);
   sphereGlass.setTranslation(glm::vec3(0.f, 0.25f, 0.f));
@@ -71,6 +76,8 @@ int main(int argc, char **argv) {
                               ObjectInstance::Sphere);
   sphereBubble.setScaling(glm::vec3(0.9f));
   sphereBubble.setTranslation(glm::vec3(0.f, 0.25f, 0.f));
+
+  ObjectInstance elephant(elephanID, material, ObjectInstance::Mesh);
 
   //   ObjectInstance squareBase1(squareID, material_metalbase,
   //                              ObjectInstance::Square);

@@ -90,8 +90,11 @@ glm::vec3 TrackballCamera::cameraPlanPoint(float i, float j) const {
 Ray TrackballCamera::getRay(float x, float y, float pixelWidth,
                             float pixelHeight, float defocus_angle,
                             float focus_dist, float defocus_radius) const {
-  glm::vec2 offset((random_double() - 0.5f) * pixelWidth,
-                   (random_double() - 0.5f) * pixelHeight);
+  glm::vec2 offset(0.f);
+  if (defocus_angle > 0.f) {
+    offset = glm::vec2((random_double() - 0.5f) * pixelWidth,
+                       (random_double() - 0.5f) * pixelHeight);
+  }
 
   glm::vec3 pos = position();
   glm::vec3 front = glm::normalize(m_target - pos);

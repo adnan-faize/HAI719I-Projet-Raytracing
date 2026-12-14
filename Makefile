@@ -16,13 +16,13 @@ LD = g++
 # C flags
 CFLAGS =
 # C++ flags
-CXXFLAGS =
+CXXFLAGS = -fopenmp
 # C/C++ flags
 CPPFLAGS = -Wall -g
 # dependency-generation flags
 DEPFLAGS = -MMD -MP
 # linker flags
-LDFLAGS = -L/usr/X11R6/lib
+LDFLAGS = -L/usr/X11R6/lib -fopenmp
 # library flags
 LDLIBS = -L$./lib
 # Libraries

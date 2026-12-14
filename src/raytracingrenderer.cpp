@@ -64,14 +64,16 @@ ImageRGB RayTracingRenderer::renderScene() {
 
   const auto startTime = std::chrono::steady_clock::now();
   const int barWidth = 30;
+  int completed = 0;
 
-  for (size_t w = 0; w < width; w++) {
+#pragma omp parallel for schedule(dynamic, 1)
+  for (int w = 0; w < width; w++) {
     float x = ((float)w + 0.5f) * invW;
-    for (size_t h = 0; h < height; h++) {
+    for (int h = 0; h < height; h++) {
       float y = 1.f - ((float)h + 0.5f) * invH;
       glm::vec3 color(0.f);
 
-      for (size_t s = 0; s < samples_per_pixel; s++) {
+      for (int s = 0; s < samples_per_pixel; s++) {
         Ray ray = m_camera.getRay(x, y, invW, invH, defocus_angle, focus_dist,
                                   defocus_radius);
 
@@ -81,24 +83,32 @@ ImageRGB RayTracingRenderer::renderScene() {
       image.pixel(w, h) = color / (float)samples_per_pixel;
     }
 
-    float progress = static_cast<float>(w + 1) / static_cast<float>(width);
-    int pos = static_cast<int>(barWidth * progress);
-    auto now = std::chrono::steady_clock::now();
-    double elapsed = std::chrono::duration<double>(now - startTime).count();
-    double eta = (progress > 0.f) ? elapsed * (1.0 - progress) / progress : 0.0;
+    int done;
+#pragma omp atomic capture
+    done = ++completed;
 
-    std::cout << "\rRendering [";
-    for (int i = 0; i < barWidth; ++i) {
-      if (i < pos)
-        std::cout << "=";
-      else if (i == pos)
-        std::cout << ">";
-      else
-        std::cout << " ";
+#pragma omp critical
+    {
+      float progress = static_cast<float>(done) / static_cast<float>(width);
+      int pos = static_cast<int>(barWidth * progress);
+      auto now = std::chrono::steady_clock::now();
+      double elapsed = std::chrono::duration<double>(now - startTime).count();
+      double eta =
+          (progress > 0.f) ? elapsed * (1.0 - progress) / progress : 0.0;
+
+      std::cout << "\rRendering [";
+      for (int i = 0; i < barWidth; ++i) {
+        if (i < pos)
+          std::cout << "=";
+        else if (i == pos)
+          std::cout << ">";
+        else
+          std::cout << " ";
+      }
+      std::cout << "] " << std::fixed << std::setprecision(1)
+                << (progress * 100.f) << "% | Elapsed: " << elapsed
+                << "s | ETA: " << eta << "s   " << std::flush;
     }
-    std::cout << "] " << std::fixed << std::setprecision(1)
-              << (progress * 100.f) << "% | Elapsed: " << elapsed
-              << "s | ETA: " << eta << "s   " << std::flush;
   }
 
   auto endTime = std::chrono::steady_clock::now();
