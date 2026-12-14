@@ -1,4 +1,5 @@
 #include "trackballcamera.h"
+#include "utils.h"
 
 #include <algorithm>
 #include <cmath>
@@ -84,4 +85,33 @@ glm::vec3 TrackballCamera::cameraPlanPoint(float i, float j) const {
   float y = (2.f * j - 1.f) * halfH;
 
   return pos + front + x * right + y * up;
+}
+
+Ray TrackballCamera::getRay(float x, float y, float pixelWidth,
+                            float pixelHeight, float defocus_angle,
+                            float focus_dist, float defocus_radius) const {
+  glm::vec2 offset((random_double() - 0.5f) * pixelWidth,
+                   (random_double() - 0.5f) * pixelHeight);
+
+  glm::vec3 pos = position();
+  glm::vec3 front = glm::normalize(m_target - pos);
+  glm::vec3 worldUp(0.f, 1.f, 0.f);
+  if (glm::abs(glm::dot(front, worldUp)) > 0.9999f)
+    worldUp = glm::vec3(0.f, 0.f, 1.f);
+  glm::vec3 right = glm::normalize(glm::cross(front, worldUp));
+  glm::vec3 up = glm::normalize(glm::cross(right, front));
+
+  glm::vec3 viewport_pt = cameraPlanPoint(x + offset.x, y + offset.y);
+  glm::vec3 focal_pt = pos + focus_dist * glm::normalize(viewport_pt - pos);
+
+  glm::vec3 origin = pos;
+  if (defocus_angle > 0.f) {
+    float r = std::sqrt(random_double());
+    float theta = 2.0 * glm::pi<float>() * random_double();
+    float dx = r * std::cos(theta);
+    float dy = r * std::sin(theta);
+    origin = pos + defocus_radius * (dx * right + dy * up);
+  }
+
+  return Ray(origin, glm::normalize(focal_pt - origin));
 }

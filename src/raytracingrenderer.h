@@ -5,6 +5,14 @@
 #include "scene.h"
 #include "trackballcamera.h"
 
+struct RenderSettings {
+  int width = 1600;
+  int height = 900;
+  int samples_per_pixel = 10;
+  int max_depth = 10;
+  float defocus_angle = 1.f;
+};
+
 class RayTracingRenderer {
 public:
   RayTracingRenderer();
@@ -12,11 +20,13 @@ public:
   void uploadScene(const Scene &scene);
   ImageRGB renderScene();
 
+  RenderSettings &settings() { return m_settings; }
+  const RenderSettings &settings() const { return m_settings; }
+
 private:
   glm::vec3 rayColor(int depth, const Ray &ray);
-  Ray getRay(float x, float y, float pixelWidth, float pixelHeight,
-             float defocus_angle, float focus_dist, float defocus_radius);
 
   TrackballCamera m_camera;
-  std::vector<Primitive *> m_primitives;
+  HittableList m_world;
+  RenderSettings m_settings;
 };

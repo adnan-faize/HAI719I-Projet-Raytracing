@@ -8,7 +8,8 @@ public:
   Square(std::shared_ptr<Material> material, const glm::mat4 modelMatrix)
       : Primitive(material, modelMatrix) {}
 
-  bool intersect(const Ray &ray, Intersection &intersection) const override {
+  bool intersect(const Ray &ray, float t_min, float t_max,
+                 Intersection &intersection) const override {
     Ray localRay = toLocalRay(ray);
 
     if (std::abs(localRay.direction().z) < 1e-6f) {
@@ -16,7 +17,7 @@ public:
     }
 
     float t = -localRay.origin().z / localRay.direction().z;
-    if (t < 1e-4f) {
+    if (t < t_min || t > t_max) {
       return false;
     }
 

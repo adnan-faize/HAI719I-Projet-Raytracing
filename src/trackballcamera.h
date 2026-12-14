@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ray.h"
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -18,6 +19,9 @@ public:
   glm::vec3 position() const;
 
   glm::vec3 cameraPlanPoint(float i, float j) const;
+  Ray getRay(float x, float y, float pixelWidth, float pixelHeight,
+             float defocus_angle, float focus_dist,
+             float defocus_radius) const;
   glm::vec3 target() const { return m_target; }
 
 private:

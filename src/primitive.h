@@ -7,6 +7,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <memory>
+#include <vector>
+#include <memory>
 
 class Primitive {
 private:
@@ -48,5 +50,34 @@ public:
     m_normalMatrix = glm::transpose(glm::mat3(m_worldToLocal));
   }
 
-  virtual bool intersect(const Ray &ray, Intersection &intersection) const = 0;
+  virtual bool intersect(const Ray &ray, float t_min, float t_max,
+                         Intersection &intersection) const = 0;
+};
+
+class HittableList {
+public:
+  void clear() { m_objects.clear(); }
+  void reserve(size_t n) { m_objects.reserve(n); }
+  void add(std::unique_ptr<Primitive> object) {
+    m_objects.push_back(std::move(object));
+  }
+
+  bool intersect(const Ray &ray, float t_min, float t_max,
+                 Intersection &hit) const {
+    Intersection tempHit;
+    bool hitAnything = false;
+    float closestSoFar = t_max;
+
+    for (const auto &object : m_objects) {
+      if (object->intersect(ray, t_min, closestSoFar, tempHit)) {
+        hitAnything = true;
+        closestSoFar = tempHit.distance;
+        hit = tempHit;
+      }
+    }
+    return hitAnything;
+  }
+
+private:
+  std::vector<std::unique_ptr<Primitive>> m_objects;
 };

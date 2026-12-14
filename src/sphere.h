@@ -9,7 +9,8 @@ public:
   Sphere(std::shared_ptr<Material> material, const glm::mat4 modelMatrix)
       : Primitive(material, modelMatrix) {}
 
-  bool intersect(const Ray &ray, Intersection &intersection) const override {
+  bool intersect(const Ray &ray, float t_min, float t_max,
+                 Intersection &intersection) const override {
     Ray localRay = toLocalRay(ray);
 
     // Standard unit-sphere intersection at origin (0,0,0) with radius 1
@@ -27,15 +28,16 @@ public:
 
     if (t_0 > t_1)
       std::swap(t_0, t_1);
-    if (t_0 < 1e-4f) {
-      t_0 = t_1; // Handle rays starting inside the sphere
-      if (t_0 < 1e-4f)
+    float root = t_0;
+    if (root < t_min || root > t_max) {
+      root = t_1; // Handle rays starting inside the sphere
+      if (root < t_min || root > t_max)
         return false;
     }
 
-    glm::vec3 localHit = localRay.at(t_0);
+    glm::vec3 localHit = localRay.at(root);
     // For a unit sphere at (0,0,0), the surface normal equals the hit point
-    toWorldIntersection(ray, t_0, localHit, intersection);
+    toWorldIntersection(ray, root, localHit, intersection);
 
     return true;
   }
