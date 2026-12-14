@@ -18,7 +18,7 @@ public:
     }
 
     float t = -localRay.origin().z / localRay.direction().z;
-    if (t < 0.f) {
+    if (t < 1e-4f) {
       return false;
     }
 

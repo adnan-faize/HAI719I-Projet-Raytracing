@@ -29,9 +29,9 @@ public:
 
     if (t_0 > t_1)
       std::swap(t_0, t_1);
-    if (t_0 < 0.f) {
+    if (t_0 < 1e-4f) {
       t_0 = t_1; // Handle rays starting inside the sphere
-      if (t_0 < 0.f)
+      if (t_0 < 1e-4f)
         return false;
     }
 

@@ -91,8 +91,8 @@ Ray RayTracingRenderer::getRay(float x, float y, float pixelWidth,
 ImageRGB RayTracingRenderer::renderScene() {
   const int width = 1600;
   const int height = 900;
-  const int samples_per_pixel = 10;
-  const int max_depth = 10;
+  const int samples_per_pixel = 50;
+  const int max_depth = 50;
   const float defocus_angle = 1.f;
   const float focus_dist =
       glm::distance(m_camera.position(), m_camera.target());
