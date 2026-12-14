@@ -73,8 +73,8 @@ void Application::keyboard(unsigned char keyPressed, int x, int y) {
 
   case 'r':
     m_rayTracingRenderer.uploadScene(*m_scene);
-    m_rayTracingRenderer.renderScene().save("output.png");
-    printf("Ray tracing image saved to output.png\n");
+    m_rayTracingRenderer.renderScene().save("output.ppm");
+    printf("Ray tracing image saved to output.ppm\n");
     break;
 
   default:
