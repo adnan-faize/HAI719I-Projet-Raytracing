@@ -6,12 +6,12 @@
 #include <glm/ext/quaternion_geometric.hpp>
 #include <glm/ext/vector_float3.hpp>
 
-class Lambertian : public Material {
+class DiffuseLight : public Material {
 private:
   glm::vec3 m_albedo;
 
 public:
-  Lambertian(const glm::vec3 &albedo) : m_albedo(albedo) {}
+  DiffuseLight(const glm::vec3 &albedo) : m_albedo(albedo) {}
 
   bool scatter(const Ray &ray, const Intersection &intersection,
                glm::vec3 &attenuation, Ray &scattered) const override {

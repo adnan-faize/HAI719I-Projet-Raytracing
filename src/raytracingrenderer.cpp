@@ -4,7 +4,6 @@
 #include "ray.h"
 #include "sphere.h"
 #include "square.h"
-#include "utils.h"
 #include <chrono>
 #include <glm/ext/quaternion_geometric.hpp>
 #include <glm/ext/vector_float2.hpp>
