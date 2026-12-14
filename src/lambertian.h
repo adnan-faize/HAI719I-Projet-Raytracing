@@ -1,3 +1,5 @@
+#pragma once
+
 #include "intersection.h"
 #include "material.h"
 #include "utils.h"

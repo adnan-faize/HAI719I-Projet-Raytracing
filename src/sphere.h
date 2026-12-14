@@ -6,10 +6,8 @@
 
 class Sphere : public Primitive {
 public:
-  Sphere(std::shared_ptr<Material> material, const glm::vec3 &origin,
-         const glm::vec3 &rotation = glm::vec3(0.f),
-         const glm::vec3 &size = glm::vec3(1.f))
-      : Primitive(material, origin, rotation, size) {}
+  Sphere(std::shared_ptr<Material> material, const glm::mat4 modelMatrix)
+      : Primitive(material, modelMatrix) {}
 
   bool intersect(const Ray &ray, Intersection &intersection) const override {
     Ray localRay = toLocalRay(ray);

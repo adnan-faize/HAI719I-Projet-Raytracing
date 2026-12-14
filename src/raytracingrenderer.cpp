@@ -5,9 +5,12 @@
 #include "sphere.h"
 #include "square.h"
 #include "utils.h"
+#include <chrono>
 #include <glm/ext/quaternion_geometric.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <iomanip>
+#include <iostream>
 #include <limits>
 
 RayTracingRenderer::RayTracingRenderer() {}
@@ -103,6 +106,9 @@ ImageRGB RayTracingRenderer::renderScene() {
   const float defocus_radius =
       focus_dist * glm::tan(glm::radians(defocus_angle / 2.f));
 
+  const auto startTime = std::chrono::steady_clock::now();
+  const int barWidth = 30;
+
   for (size_t w = 0; w < width; w++) {
     float x = ((float)w + 0.5f) * invW;
     for (size_t h = 0; h < height; h++) {
@@ -118,7 +124,32 @@ ImageRGB RayTracingRenderer::renderScene() {
 
       image.pixel(w, h) = color / (float)samples_per_pixel;
     }
+
+    float progress = static_cast<float>(w + 1) / static_cast<float>(width);
+    int pos = static_cast<int>(barWidth * progress);
+    auto now = std::chrono::steady_clock::now();
+    double elapsed = std::chrono::duration<double>(now - startTime).count();
+    double eta = (progress > 0.f) ? elapsed * (1.0 - progress) / progress : 0.0;
+
+    std::cout << "\rRendering [";
+    for (int i = 0; i < barWidth; ++i) {
+      if (i < pos)
+        std::cout << "=";
+      else if (i == pos)
+        std::cout << ">";
+      else
+        std::cout << " ";
+    }
+    std::cout << "] " << std::fixed << std::setprecision(1)
+              << (progress * 100.f) << "% | Elapsed: " << elapsed
+              << "s | ETA: " << eta << "s   " << std::flush;
   }
+
+  auto endTime = std::chrono::steady_clock::now();
+  double totalSeconds =
+      std::chrono::duration<double>(endTime - startTime).count();
+  std::cout << "\nRender complete in " << std::fixed << std::setprecision(2)
+            << totalSeconds << "s." << std::endl;
 
   return image;
 }
@@ -134,13 +165,11 @@ void RayTracingRenderer::uploadScene(const Scene &scene) {
       break;
     case ObjectInstance::Sphere:
       m_primitives.push_back(
-          new Sphere(instance.getMaterial(), instance.translation(),
-                     instance.rotation(), instance.scaling()));
+          new Sphere(instance.getMaterial(), instance.modelMatrix()));
       break;
     case ObjectInstance::Square:
       m_primitives.push_back(
-          new Square(instance.getMaterial(), instance.translation(),
-                     instance.rotation(), instance.scaling()));
+          new Square(instance.getMaterial(), instance.modelMatrix()));
       break;
     }
   }
