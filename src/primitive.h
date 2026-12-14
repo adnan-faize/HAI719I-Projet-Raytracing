@@ -5,8 +5,12 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <memory>
 
 class Primitive {
+private:
+  std::shared_ptr<Material> m_material;
+
 protected:
   glm::mat4 m_localToWorld{1.f};
   glm::mat4 m_worldToLocal{1.f};
@@ -26,13 +30,16 @@ protected:
     intersection.distance = localT;
     intersection.position = worldRay.at(localT);
     intersection.normal = glm::normalize(m_normalMatrix * localNormal);
+    intersection.material = m_material;
   }
 
 public:
   Primitive() { updateTransform(); }
-  Primitive(const glm::vec3 &origin, const glm::vec3 &rotation = glm::vec3(0.f),
+  Primitive(std::shared_ptr<Material> material, const glm::vec3 &origin,
+            const glm::vec3 &rotation = glm::vec3(0.f),
             const glm::vec3 &size = glm::vec3(1.f))
-      : m_origin(origin), m_rotation(rotation), m_size(size) {
+      : m_origin(origin), m_rotation(rotation), m_size(size),
+        m_material(material) {
     updateTransform();
   }
   virtual ~Primitive() = default;

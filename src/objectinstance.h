@@ -1,5 +1,6 @@
 #pragma once
 
+#include "material.h"
 #include "openglmesh.h"
 #include <memory>
 
@@ -9,7 +10,8 @@ public:
 
   using MeshID = uint32_t;
 
-  ObjectInstance(MeshID index, PrimitiveInfo primitiveInfo = Mesh);
+  ObjectInstance(MeshID index, std::shared_ptr<Material> material,
+                 PrimitiveInfo primitiveInfo = Mesh);
   ~ObjectInstance();
 
   void rebaseTransform(glm::mat4 transform = glm::mat4(1.0f));
@@ -25,6 +27,8 @@ public:
   const glm::vec3 &translation() const;
   const glm::vec3 &rotation() const;
 
+  const std::shared_ptr<Material> getMaterial() const { return m_material; }
+
   const PrimitiveInfo &primitiveInfo() const { return m_primitiveInfo; }
 
 private:
@@ -36,4 +40,5 @@ private:
   glm::vec3 m_scaling;
   glm::vec3 m_translation;
   glm::vec3 m_rotation;
+  std::shared_ptr<Material> m_material;
 };

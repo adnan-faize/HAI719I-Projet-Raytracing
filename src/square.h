@@ -4,16 +4,11 @@
 #include <glm/glm.hpp>
 
 class Square : public Primitive {
-private:
-  glm::vec3 m_halfSize;
-  glm::mat4 m_worldToLocal;
-  glm::mat4 m_localToWorld;
-  glm::mat3 m_normalMatrix;
-
 public:
-  Square(const glm::vec3 &origin, const glm::vec3 &rotation = glm::vec3(0.f),
+  Square(std::shared_ptr<Material> material, const glm::vec3 &origin,
+         const glm::vec3 &rotation = glm::vec3(0.f),
          const glm::vec3 &size = glm::vec3(1.f))
-      : Primitive(origin, rotation, size) {}
+      : Primitive(material, origin, rotation, size) {}
 
   bool intersect(const Ray &ray, Intersection &intersection) const override {
     Ray localRay = toLocalRay(ray);

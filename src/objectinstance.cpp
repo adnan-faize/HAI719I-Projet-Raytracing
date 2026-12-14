@@ -1,8 +1,10 @@
 #include "objectinstance.h"
 
-ObjectInstance::ObjectInstance(MeshID index, PrimitiveInfo primitiveInfo)
-    : m_meshID(index), m_primitiveInfo(primitiveInfo), m_modelMatrix(1.0f),
-      m_scaling(1.0f), m_translation(0.0f), m_rotation(0.0f) {}
+ObjectInstance::ObjectInstance(MeshID index, std::shared_ptr<Material> material,
+                               PrimitiveInfo primitiveInfo)
+    : m_meshID(index), m_material(material), m_primitiveInfo(primitiveInfo),
+      m_modelMatrix(1.0f), m_scaling(1.0f), m_translation(0.0f),
+      m_rotation(0.0f) {}
 
 ObjectInstance::~ObjectInstance() {}
 

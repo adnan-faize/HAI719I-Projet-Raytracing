@@ -16,14 +16,18 @@
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
+
 
 #include <float.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
 #include "application.h"
+#include "lambertian.h"
+#include "metal.h"
 
 // ------------------------------------
 // GLUT function implementations
@@ -54,9 +58,15 @@ int main(int argc, char **argv) {
 
   // Creating the scene
   g_mainScene.camera().zoom(0.5);
-  ObjectInstance sphereInstance1(sphereID, ObjectInstance::Sphere);
-  ObjectInstance sphereInstance2(sphereID, ObjectInstance::Sphere);
-  ObjectInstance squareInstance(squareID, ObjectInstance::Square);
+
+  auto material_a = std::make_shared<Lambertian>(glm::vec3(0.8, 0.8, 0.0));
+  auto material_b = std::make_shared<Lambertian>(glm::vec3(0.1, 0.2, 0.5));
+  // auto material_left = make_shared<Metal>(glm::vec3(0.8, 0.8, 0.8));
+  auto material_c = std::make_shared<Metal>(glm::vec3(0.8, 0.6, 0.2));
+
+  ObjectInstance sphereInstance1(sphereID, material_a, ObjectInstance::Sphere);
+  ObjectInstance sphereInstance2(sphereID, material_b, ObjectInstance::Sphere);
+  ObjectInstance squareInstance(squareID, material_c, ObjectInstance::Square);
 
   sphereInstance1.setScaling(glm::vec3(0.5f, 0.5f, 0.5f));
   sphereInstance1.setTranslation(glm::vec3(-1.0f, 0.f, 0.f));
