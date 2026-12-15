@@ -1,6 +1,7 @@
 #include "raytracingrenderer.h"
 #include "imagergb.h"
 #include "intersection.h"
+#include "mesh_primitive.h"
 #include "ray.h"
 #include "sphere.h"
 #include "square.h"
@@ -11,6 +12,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <memory>
 
 RayTracingRenderer::RayTracingRenderer() {}
 
@@ -128,6 +130,8 @@ void RayTracingRenderer::uploadScene(const Scene &scene) {
   for (const auto &instance : scene.objectInstances()) {
     switch (instance.primitiveInfo()) {
     case ObjectInstance::Mesh:
+      m_world.add(std::make_unique<MeshPrimitive>(instance.getMaterial(),
+                                                  instance.modelMatrix()));
       break;
     case ObjectInstance::Sphere:
       m_world.add(std::make_unique<Sphere>(instance.getMaterial(),

@@ -8,7 +8,7 @@
 struct RenderSettings {
   int width = 1600;
   int height = 900;
-  int samples_per_pixel = 10;
+  int samples_per_pixel = 3;
   int max_depth = 10;
   float defocus_angle = 1.f;
 };
