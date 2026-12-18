@@ -89,7 +89,18 @@ glm::vec3 RayTracingRenderer::rayColor(int depth, const Ray &ray) {
       return color_from_emission;
     }
 
-    glm::vec3 color_from_scatter = attenuation * rayColor(depth - 1, scattered);
+    glm::vec3 color_from_scatter(0.f);
+    if (depth <= m_settings.max_depth - 3) {
+      float p = std::clamp(
+          std::max({attenuation.r, attenuation.g, attenuation.b}), 0.05f,
+          0.95f);
+      if (random_double() > p) {
+        return color_from_emission;
+      }
+      color_from_scatter = (attenuation / p) * rayColor(depth - 1, scattered);
+    } else {
+      color_from_scatter = attenuation * rayColor(depth - 1, scattered);
+    }
     return color_from_emission + color_from_scatter;
   }
 
@@ -176,47 +187,6 @@ ImageRGB RayTracingRenderer::renderScene() {
                 << (progress * 100.f) << "% | Elapsed: " << elapsed
                 << "s | ETA: " << eta << "s   " << std::flush;
     }
-  }
-
-  if (m_settings.mode == RenderMode::PathTracing) {
-    ImageRGB denoised(width, height);
-    const int radius = 2;
-    const float sigmaSpatial = 1.5f;
-    const float sigmaColor = 0.15f;
-    const float inv2SigmaS2 = 1.f / (2.f * sigmaSpatial * sigmaSpatial);
-    const float inv2SigmaC2 = 1.f / (2.f * sigmaColor * sigmaColor);
-
-#pragma omp parallel for schedule(dynamic, 1)
-    for (int w = 0; w < width; w++) {
-      for (int h = 0; h < height; h++) {
-        glm::vec3 center = image.pixel(w, h);
-        glm::vec3 sum(0.f);
-        float weightSum = 0.f;
-
-        for (int dx = -radius; dx <= radius; dx++) {
-          int nx = w + dx;
-          if (nx < 0 || nx >= width)
-            continue;
-          for (int dy = -radius; dy <= radius; dy++) {
-            int ny = h + dy;
-            if (ny < 0 || ny >= height)
-              continue;
-
-            glm::vec3 sample = image.pixel(nx, ny);
-            float dist2 = static_cast<float>(dx * dx + dy * dy);
-            glm::vec3 diff = sample - center;
-            float colorDist2 = glm::dot(diff, diff);
-
-            float weight =
-                std::exp(-dist2 * inv2SigmaS2 - colorDist2 * inv2SigmaC2);
-            sum += sample * weight;
-            weightSum += weight;
-          }
-        }
-        denoised.pixel(w, h) = (weightSum > 0.f) ? (sum / weightSum) : center;
-      }
-    }
-    image = std::move(denoised);
   }
 
   auto endTime = std::chrono::steady_clock::now();

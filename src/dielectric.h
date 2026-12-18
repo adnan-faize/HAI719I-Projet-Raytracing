@@ -96,6 +96,17 @@ public:
 
     refrDir = glm::normalize(refrDir);
     float F = schlick(cos_theta, eta);
+    if (F > 0.99f) {
+      attenuation1 = glm::vec3(1.f);
+      hasSecondRay = false;
+      return true;
+    }
+    if (F < 0.01f) {
+      attenuation1 = glm::vec3(1.f);
+      ray1 = Ray(intersection.position + 1e-4f * refrDir, refrDir);
+      hasSecondRay = false;
+      return true;
+    }
     attenuation1 = glm::vec3(F);
     attenuation2 = glm::vec3(1.f - F);
     ray2 = Ray(intersection.position + 1e-4f * refrDir, refrDir);
