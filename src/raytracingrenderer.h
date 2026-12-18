@@ -1,16 +1,21 @@
 #pragma once
 
+#include "hdri.h"
 #include "imagergb.h"
 #include "primitive.h"
 #include "scene.h"
 #include "trackballcamera.h"
 
+enum class RenderMode { PathTracing, RayTracing };
+
 struct RenderSettings {
   int width = 1600;
   int height = 900;
-  int samples_per_pixel = 3;
-  int max_depth = 10;
+  int samples_per_pixel = 500;
+  int max_depth = 100;
   float defocus_angle = 1.f;
+  RenderMode mode = RenderMode::PathTracing;
+  AccelMode accelMode = AccelMode::BVH;
 };
 
 class RayTracingRenderer {
@@ -18,6 +23,9 @@ public:
   RayTracingRenderer();
 
   void uploadScene(const Scene &scene);
+  bool loadSkybox(const std::string &hdriPath) {
+    return m_skybox.load(hdriPath);
+  }
   ImageRGB renderScene();
 
   RenderSettings &settings() { return m_settings; }
@@ -25,8 +33,10 @@ public:
 
 private:
   glm::vec3 rayColor(int depth, const Ray &ray);
+  glm::vec3 sampleSkybox(const Ray &ray) const;
 
   TrackballCamera m_camera;
   HittableList m_world;
   RenderSettings m_settings;
+  HDRI m_skybox;
 };

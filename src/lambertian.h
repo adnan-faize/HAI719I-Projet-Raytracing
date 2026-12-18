@@ -2,16 +2,27 @@
 
 #include "intersection.h"
 #include "material.h"
+#include "texture.h"
 #include "utils.h"
 #include <glm/ext/quaternion_geometric.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <memory>
 
 class Lambertian : public Material {
 private:
-  glm::vec3 m_albedo;
+  std::shared_ptr<Texture> m_texture;
 
 public:
-  Lambertian(const glm::vec3 &albedo) : m_albedo(albedo) {}
+  explicit Lambertian(const glm::vec3 &albedo)
+      : m_texture(std::make_shared<SolidColor>(albedo)) {}
+
+  explicit Lambertian(std::shared_ptr<Texture> texture)
+      : m_texture(std::move(texture)) {}
+
+  bool isDiffuse() const override { return true; }
+  glm::vec3 albedo(glm::vec2 uv, const glm::vec3 &position) const override {
+    return m_texture->value(uv, position);
+  }
 
   bool scatter(const Ray &ray, const Intersection &intersection,
                glm::vec3 &attenuation, Ray &scattered) const override {
@@ -22,7 +33,7 @@ public:
     }
 
     scattered = Ray(intersection.position, scatter_direction);
-    attenuation = m_albedo;
+    attenuation = m_texture->value(intersection.uv, intersection.position);
     return true;
   }
 };

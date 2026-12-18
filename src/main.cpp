@@ -101,20 +101,25 @@ int main(int argc, char **argv) {
 
   ObjectInstance sphereInstance1(sphereID, material_a, ObjectInstance::Sphere);
   ObjectInstance sphereInstance2(sphereID, material_b, ObjectInstance::Sphere);
-  ObjectInstance squareInstance(squareID, material_c, ObjectInstance::Square);
 
   sphereInstance1.setScaling(glm::vec3(0.5f, 0.5f, 0.5f));
   sphereInstance2.setScaling(glm::vec3(0.5f, 0.5f, 0.5f));
   sphereInstance2.setTranslation(glm::vec3(2.0f, 0.f, 0.f));
 
-  squareInstance.setScaling(glm::vec3(5.0f, 5.0f, 1.0f));
-  squareInstance.setRotation(glm::vec3(-M_PI / 2.0f, 0.0f, 0.f));
-  squareInstance.setTranslation(glm::vec3(0.f, -1.0f, 0.f));
-
   Scene::ObjectInstanceID sphereInstanceID1 =
       g_mainScene.uploadObjectInstance(sphereInstance1);
   Scene::ObjectInstanceID sphereInstanceID2 =
       g_mainScene.uploadObjectInstance(sphereInstance2);
+
+    auto checker = std::make_shared<ImageTexture>("data/gingham_check_diff_1k.ppm");
+      auto material_checker = std::make_shared<Lambertian>(checker);
+
+  ObjectInstance squareInstance(squareID, material_checker, ObjectInstance::Square);
+      
+  squareInstance.setScaling(glm::vec3(5.0f, 5.0f, 1.0f));
+  squareInstance.setRotation(glm::vec3(-M_PI / 2.0f, 0.0f, 0.f));
+  squareInstance.setTranslation(glm::vec3(0.f, -1.0f, 0.f));
+
   Scene::ObjectInstanceID squareInstanceID =
       g_mainScene.uploadObjectInstance(squareInstance);
 

@@ -38,7 +38,13 @@ public:
     glm::vec3 localHit = localRay.at(root);
     // For a unit sphere at (0,0,0), the surface normal equals the hit point
     toWorldIntersection(ray, root, localHit, intersection);
-
+    intersection.uv = glm::vec2(
+        0.5f + std::atan2(localHit.z, localHit.x) / (2.f * glm::pi<float>()),
+        0.5f - std::asin(glm::clamp(localHit.y, -1.f, 1.f)) / glm::pi<float>());
     return true;
+  }
+
+  AABB boundingBox() const override {
+    return transformAABB({glm::vec3(-1.f), glm::vec3(1.f)}, m_localToWorld);
   }
 };

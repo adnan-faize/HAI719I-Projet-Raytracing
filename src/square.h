@@ -32,6 +32,13 @@ public:
                                 : glm::vec3(0.f, 0.f, -1.f);
 
     toWorldIntersection(ray, t, localNormal, intersection);
+    intersection.uv = glm::vec2(localHit.x + 0.5f, localHit.y + 0.5f);
     return true;
+  }
+
+  AABB boundingBox() const override {
+    return transformAABB(
+        {glm::vec3(-0.5f, -0.5f, -1e-4f), glm::vec3(0.5f, 0.5f, 1e-4f)},
+        m_localToWorld);
   }
 };

@@ -58,4 +58,48 @@ public:
     scattered = Ray(origin, dir);
     return true;
   }
+
+  bool scatterDeterministic(const Ray &ray, const Intersection &intersection,
+                            glm::vec3 &attenuation1, Ray &ray1,
+                            glm::vec3 &attenuation2, Ray &ray2,
+                            bool &hasSecondRay) const override {
+    glm::vec3 unit_dir = glm::normalize(ray.direction());
+    glm::vec3 n = glm::normalize(intersection.normal);
+
+    float eta;
+    if (glm::dot(unit_dir, n) < -1e-4f) {
+      eta = 1.f / m_refraction_index;
+    } else {
+      n = -n;
+      eta = m_refraction_index;
+    }
+
+    float cos_theta = std::min(glm::dot(-unit_dir, n), 1.f);
+    float sin_theta = std::sqrt(std::max(0.f, 1.f - cos_theta * cos_theta));
+    bool tir = eta * sin_theta > 1.f;
+
+    glm::vec3 reflDir = glm::normalize(glm::reflect(unit_dir, n));
+    ray1 = Ray(intersection.position + 1e-4f * reflDir, reflDir);
+
+    if (tir) {
+      attenuation1 = glm::vec3(1.f);
+      hasSecondRay = false;
+      return true;
+    }
+
+    glm::vec3 refrDir = glm::refract(unit_dir, n, eta);
+    if (glm::dot(refrDir, refrDir) < 1e-8f) {
+      attenuation1 = glm::vec3(1.f);
+      hasSecondRay = false;
+      return true;
+    }
+
+    refrDir = glm::normalize(refrDir);
+    float F = schlick(cos_theta, eta);
+    attenuation1 = glm::vec3(F);
+    attenuation2 = glm::vec3(1.f - F);
+    ray2 = Ray(intersection.position + 1e-4f * refrDir, refrDir);
+    hasSecondRay = true;
+    return true;
+  }
 };

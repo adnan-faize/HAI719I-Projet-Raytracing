@@ -16,7 +16,7 @@ LD = g++
 # C flags
 CFLAGS =
 # C++ flags
-CXXFLAGS = -fopenmp
+CXXFLAGS = -O3 -fopenmp
 # C/C++ flags
 CPPFLAGS = -Wall -g
 # dependency-generation flags

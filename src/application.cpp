@@ -72,6 +72,7 @@ void Application::keyboard(unsigned char keyPressed, int x, int y) {
     break;
 
   case 'r':
+    m_rayTracingRenderer.loadSkybox("data/cowboy_town_saloon_4k.hdr");
     m_rayTracingRenderer.uploadScene(*m_scene);
     m_rayTracingRenderer.renderScene().save("output.ppm");
     printf("Ray tracing image saved to output.ppm\n");

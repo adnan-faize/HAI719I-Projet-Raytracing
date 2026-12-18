@@ -24,10 +24,66 @@ glm::vec3 RayTracingRenderer::rayColor(int depth, const Ray &ray) {
   Intersection closestIntersection;
   if (m_world.intersect(ray, 1e-4f, std::numeric_limits<float>::max(),
                         closestIntersection)) {
+    if (m_settings.mode == RenderMode::RayTracing) {
+      glm::vec3 emission = closestIntersection.material
+                               ? closestIntersection.material->emitted(
+                                     closestIntersection.uv,
+                                     closestIntersection.position)
+                               : glm::vec3(0.f);
+      if (glm::dot(emission, emission) > 0.f) {
+        return emission;
+      }
+
+      if (closestIntersection.material &&
+          !closestIntersection.material->isDiffuse()) {
+        Ray ray1, ray2;
+        glm::vec3 att1, att2;
+        bool hasSecondRay = false;
+        if (closestIntersection.material->scatterDeterministic(
+                ray, closestIntersection, att1, ray1, att2, ray2, hasSecondRay)) {
+          glm::vec3 result = att1 * rayColor(depth - 1, ray1);
+          if (hasSecondRay) {
+            result += att2 * rayColor(depth - 1, ray2);
+          }
+          return result;
+        }
+        return glm::vec3(0.f);
+      }
+
+      glm::vec3 n = closestIntersection.normal;
+      if (glm::dot(n, ray.direction()) > 0.f) {
+        n = -n;
+      }
+
+      const glm::vec3 lightPos(4.f, 6.f, 4.f);
+      const glm::vec3 lightColor(1.f, 0.98f, 0.95f);
+      const glm::vec3 baseColor =
+          closestIntersection.material
+              ? closestIntersection.material->albedo(
+                    closestIntersection.uv, closestIntersection.position)
+              : glm::vec3(0.75f, 0.75f, 0.8f);
+
+      glm::vec3 toLight = lightPos - closestIntersection.position;
+      float lightDist = glm::length(toLight);
+      glm::vec3 L = toLight / lightDist;
+
+      glm::vec3 color = 0.15f * baseColor;
+      Intersection shadowHit;
+      Ray shadowRay(closestIntersection.position + 1e-4f * n, L);
+      if (!m_world.intersect(shadowRay, 1e-4f, lightDist, shadowHit)) {
+        float diff = std::max(0.f, glm::dot(n, L));
+        glm::vec3 V = glm::normalize(-ray.direction());
+        glm::vec3 H = glm::normalize(L + V);
+        float spec = std::pow(std::max(0.f, glm::dot(n, H)), 32.f);
+        color += (baseColor * diff + 0.3f * spec) * lightColor;
+      }
+      return glm::clamp(color, 0.f, 1.f);
+    }
+
     Ray scattered;
     glm::vec3 attenuation;
     glm::vec3 color_from_emission = closestIntersection.material->emitted(
-        glm::vec2(0), closestIntersection.position);
+        closestIntersection.uv, closestIntersection.position);
     if (!closestIntersection.material->scatter(ray, closestIntersection,
                                                attenuation, scattered)) {
       return color_from_emission;
@@ -37,8 +93,17 @@ glm::vec3 RayTracingRenderer::rayColor(int depth, const Ray &ray) {
     return color_from_emission + color_from_scatter;
   }
 
-  float a = 0.5 * (glm::normalize(ray.direction()).y + 1.0);
-  return (1.f - a) * glm::vec3(1.0, 1.0, 1.0) + a * glm::vec3(0.5, 0.7, 1.0);
+  return sampleSkybox(ray);
+}
+
+glm::vec3 RayTracingRenderer::sampleSkybox(const Ray &ray) const {
+  if (m_skybox.isLoaded()) {
+    return m_skybox.sample(ray.direction());
+  }
+
+  float a = 0.5f * (glm::normalize(ray.direction()).y + 1.0f);
+  return (1.f - a) * glm::vec3(1.0f, 1.0f, 1.0f) +
+         a * glm::vec3(0.5f, 0.7f, 1.0f);
 }
 
 ImageRGB RayTracingRenderer::renderScene() {
@@ -79,7 +144,7 @@ ImageRGB RayTracingRenderer::renderScene() {
         Ray ray = m_camera.getRay(x, y, invW, invH, defocus_angle, focus_dist,
                                   defocus_radius);
 
-        color += rayColor(max_depth, ray);
+        color += glm::min(rayColor(max_depth, ray), glm::vec3(10.f));
       }
 
       image.pixel(w, h) = color / (float)samples_per_pixel;
@@ -113,6 +178,47 @@ ImageRGB RayTracingRenderer::renderScene() {
     }
   }
 
+  if (m_settings.mode == RenderMode::PathTracing) {
+    ImageRGB denoised(width, height);
+    const int radius = 2;
+    const float sigmaSpatial = 1.5f;
+    const float sigmaColor = 0.15f;
+    const float inv2SigmaS2 = 1.f / (2.f * sigmaSpatial * sigmaSpatial);
+    const float inv2SigmaC2 = 1.f / (2.f * sigmaColor * sigmaColor);
+
+#pragma omp parallel for schedule(dynamic, 1)
+    for (int w = 0; w < width; w++) {
+      for (int h = 0; h < height; h++) {
+        glm::vec3 center = image.pixel(w, h);
+        glm::vec3 sum(0.f);
+        float weightSum = 0.f;
+
+        for (int dx = -radius; dx <= radius; dx++) {
+          int nx = w + dx;
+          if (nx < 0 || nx >= width)
+            continue;
+          for (int dy = -radius; dy <= radius; dy++) {
+            int ny = h + dy;
+            if (ny < 0 || ny >= height)
+              continue;
+
+            glm::vec3 sample = image.pixel(nx, ny);
+            float dist2 = static_cast<float>(dx * dx + dy * dy);
+            glm::vec3 diff = sample - center;
+            float colorDist2 = glm::dot(diff, diff);
+
+            float weight =
+                std::exp(-dist2 * inv2SigmaS2 - colorDist2 * inv2SigmaC2);
+            sum += sample * weight;
+            weightSum += weight;
+          }
+        }
+        denoised.pixel(w, h) = (weightSum > 0.f) ? (sum / weightSum) : center;
+      }
+    }
+    image = std::move(denoised);
+  }
+
   auto endTime = std::chrono::steady_clock::now();
   double totalSeconds =
       std::chrono::duration<double>(endTime - startTime).count();
@@ -130,8 +236,9 @@ void RayTracingRenderer::uploadScene(const Scene &scene) {
   for (const auto &instance : scene.objectInstances()) {
     switch (instance.primitiveInfo()) {
     case ObjectInstance::Mesh:
-      m_world.add(std::make_unique<MeshPrimitive>(instance.getMaterial(),
-                                                  instance.modelMatrix()));
+      m_world.add(std::make_unique<MeshPrimitive>(
+          instance.getMaterial(), instance.modelMatrix(),
+          scene.mesh(instance.meshID()), m_settings.accelMode));
       break;
     case ObjectInstance::Sphere:
       m_world.add(std::make_unique<Sphere>(instance.getMaterial(),
@@ -143,4 +250,5 @@ void RayTracingRenderer::uploadScene(const Scene &scene) {
       break;
     }
   }
+  m_world.buildAccel(m_settings.accelMode);
 }
