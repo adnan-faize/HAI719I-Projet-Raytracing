@@ -29,6 +29,11 @@ struct AABB {
 
   glm::vec3 centroid() const { return 0.5f * (min + max); }
 
+  float surfaceArea() const {
+    glm::vec3 d = max - min;
+    return 2.f * (d.x * d.y + d.y * d.z + d.z * d.x);
+  }
+
   int longestAxis() const {
     glm::vec3 d = max - min;
     if (d.x >= d.y && d.x >= d.z)
@@ -86,8 +91,8 @@ protected:
 public:
   Primitive() { updateTransform(); }
   Primitive(std::shared_ptr<Material> material, const glm::mat4 modelMatrix)
-      : m_localToWorld(modelMatrix),
-        m_material(material) {
+      : m_material(std::move(material)),
+        m_localToWorld(modelMatrix) {
     updateTransform();
   }
   virtual ~Primitive() = default;

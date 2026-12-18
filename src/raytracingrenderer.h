@@ -32,11 +32,17 @@ public:
   const RenderSettings &settings() const { return m_settings; }
 
 private:
+  struct AreaLight {
+    AABB bounds;
+    glm::vec3 emission;
+  };
+
   glm::vec3 rayColor(int depth, const Ray &ray);
   glm::vec3 sampleSkybox(const Ray &ray) const;
 
   TrackballCamera m_camera;
   HittableList m_world;
+  std::vector<AreaLight> m_lights;
   RenderSettings m_settings;
   HDRI m_skybox;
 };

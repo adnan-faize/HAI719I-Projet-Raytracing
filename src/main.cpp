@@ -86,7 +86,7 @@ int main(int argc, char **argv) {
     auto dirt = std::make_shared<ImageTexture>("data/brown_mud_leaves_01_diff_1k.ppm");
   auto material_dirt = std::make_shared<Lambertian>(dirt);
 
-  ObjectInstance ground1(ground1ID, material_snow, ObjectInstance::Mesh);
+  ObjectInstance ground1(ground1ID, material_dirt, ObjectInstance::Mesh);
   ground1.setTranslation(glm::vec3(0.f, 0.25f, 0.f));
     ObjectInstance ground2(ground2ID, material_dirt, ObjectInstance::Mesh);
   ground2.setTranslation(glm::vec3(0.f, 0.25f, 0.f));

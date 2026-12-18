@@ -55,29 +55,88 @@ glm::vec3 RayTracingRenderer::rayColor(int depth, const Ray &ray) {
         n = -n;
       }
 
-      const glm::vec3 lightPos(4.f, 6.f, 4.f);
-      const glm::vec3 lightColor(1.f, 0.98f, 0.95f);
       const glm::vec3 baseColor =
           closestIntersection.material
               ? closestIntersection.material->albedo(
                     closestIntersection.uv, closestIntersection.position)
               : glm::vec3(0.75f, 0.75f, 0.8f);
 
-      glm::vec3 toLight = lightPos - closestIntersection.position;
-      float lightDist = glm::length(toLight);
-      glm::vec3 L = toLight / lightDist;
-
       glm::vec3 color = 0.15f * baseColor;
-      Intersection shadowHit;
-      Ray shadowRay(closestIntersection.position + 1e-4f * n, L);
-      if (!m_world.intersect(shadowRay, 1e-4f, lightDist, shadowHit)) {
-        float diff = std::max(0.f, glm::dot(n, L));
-        glm::vec3 V = glm::normalize(-ray.direction());
-        glm::vec3 H = glm::normalize(L + V);
-        float spec = std::pow(std::max(0.f, glm::dot(n, H)), 32.f);
-        color += (baseColor * diff + 0.3f * spec) * lightColor;
+      if (!m_lights.empty()) {
+        const int shadowSamples = 4;
+        for (const auto &light : m_lights) {
+          glm::vec3 lightAccum(0.f);
+          for (int s = 0; s < shadowSamples; ++s) {
+            glm::vec3 lightPt(
+                random_double(light.bounds.min.x, light.bounds.max.x),
+                random_double(light.bounds.min.y, light.bounds.max.y),
+                random_double(light.bounds.min.z, light.bounds.max.z));
+            glm::vec3 toLight = lightPt - closestIntersection.position;
+            float lightDist = glm::length(toLight);
+            if (lightDist < 1e-4f)
+              continue;
+            glm::vec3 L = toLight / lightDist;
+            Intersection shadowHit;
+            Ray shadowRay(closestIntersection.position + 1e-4f * n, L);
+            if (!m_world.intersect(shadowRay, 1e-4f, lightDist - 1e-3f,
+                                   shadowHit)) {
+              float diff = std::max(0.f, glm::dot(n, L));
+              glm::vec3 V = glm::normalize(-ray.direction());
+              glm::vec3 H = glm::normalize(L + V);
+              float spec = std::pow(std::max(0.f, glm::dot(n, H)), 32.f);
+              lightAccum += (baseColor * diff + 0.3f * spec) * light.emission;
+            }
+          }
+          color += lightAccum / static_cast<float>(shadowSamples);
+        }
+      } else {
+        const glm::vec3 lightPos(4.f, 6.f, 4.f);
+        const glm::vec3 lightColor(1.f, 0.98f, 0.95f);
+        glm::vec3 toLight = lightPos - closestIntersection.position;
+        float lightDist = glm::length(toLight);
+        glm::vec3 L = toLight / lightDist;
+        Intersection shadowHit;
+        Ray shadowRay(closestIntersection.position + 1e-4f * n, L);
+        if (!m_world.intersect(shadowRay, 1e-4f, lightDist, shadowHit)) {
+          float diff = std::max(0.f, glm::dot(n, L));
+          glm::vec3 V = glm::normalize(-ray.direction());
+          glm::vec3 H = glm::normalize(L + V);
+          float spec = std::pow(std::max(0.f, glm::dot(n, H)), 32.f);
+          color += (baseColor * diff + 0.3f * spec) * lightColor;
+        }
       }
-      return glm::clamp(color, 0.f, 1.f);
+      return color;
+    }
+
+    glm::vec3 directLight(0.f);
+    if (closestIntersection.material->isDiffuse() && !m_lights.empty()) {
+      glm::vec3 n = closestIntersection.normal;
+      if (glm::dot(n, ray.direction()) > 0.f) {
+        n = -n;
+      }
+      glm::vec3 baseColor = closestIntersection.material->albedo(
+          closestIntersection.uv, closestIntersection.position);
+
+      for (const auto &light : m_lights) {
+        glm::vec3 lightPt(
+            random_double(light.bounds.min.x, light.bounds.max.x),
+            random_double(light.bounds.min.y, light.bounds.max.y),
+            random_double(light.bounds.min.z, light.bounds.max.z));
+        glm::vec3 toLight = lightPt - closestIntersection.position;
+        float lightDist = glm::length(toLight);
+        if (lightDist < 1e-4f)
+          continue;
+        glm::vec3 L = toLight / lightDist;
+        float nDotL = std::max(0.f, glm::dot(n, L));
+        if (nDotL > 0.f) {
+          Intersection shadowHit;
+          Ray shadowRay(closestIntersection.position + 1e-4f * n, L);
+          if (!m_world.intersect(shadowRay, 1e-4f, lightDist - 1e-3f,
+                                 shadowHit)) {
+            directLight += baseColor * nDotL * light.emission * 0.25f;
+          }
+        }
+      }
     }
 
     Ray scattered;
@@ -95,13 +154,13 @@ glm::vec3 RayTracingRenderer::rayColor(int depth, const Ray &ray) {
           std::max({attenuation.r, attenuation.g, attenuation.b}), 0.05f,
           0.95f);
       if (random_double() > p) {
-        return color_from_emission;
+        return color_from_emission + directLight;
       }
       color_from_scatter = (attenuation / p) * rayColor(depth - 1, scattered);
     } else {
       color_from_scatter = attenuation * rayColor(depth - 1, scattered);
     }
-    return color_from_emission + color_from_scatter;
+    return color_from_emission + directLight + color_from_scatter;
   }
 
   return sampleSkybox(ray);
@@ -201,23 +260,35 @@ ImageRGB RayTracingRenderer::renderScene() {
 void RayTracingRenderer::uploadScene(const Scene &scene) {
   m_camera = scene.camera();
   m_world.clear();
+  m_lights.clear();
   m_world.reserve(scene.objectInstances().size());
 
   for (const auto &instance : scene.objectInstances()) {
+    std::unique_ptr<Primitive> prim;
     switch (instance.primitiveInfo()) {
     case ObjectInstance::Mesh:
-      m_world.add(std::make_unique<MeshPrimitive>(
+      prim = std::make_unique<MeshPrimitive>(
           instance.getMaterial(), instance.modelMatrix(),
-          scene.mesh(instance.meshID()), m_settings.accelMode));
+          scene.mesh(instance.meshID()), m_settings.accelMode);
       break;
     case ObjectInstance::Sphere:
-      m_world.add(std::make_unique<Sphere>(instance.getMaterial(),
-                                           instance.modelMatrix()));
+      prim = std::make_unique<Sphere>(instance.getMaterial(),
+                                      instance.modelMatrix());
       break;
     case ObjectInstance::Square:
-      m_world.add(std::make_unique<Square>(instance.getMaterial(),
-                                           instance.modelMatrix()));
+      prim = std::make_unique<Square>(instance.getMaterial(),
+                                      instance.modelMatrix());
       break;
+    }
+    if (prim) {
+      glm::vec3 emit = instance.getMaterial()
+                           ? instance.getMaterial()->emitted(
+                                 glm::vec2(0.f), instance.translation())
+                           : glm::vec3(0.f);
+      if (glm::dot(emit, emit) > 0.f) {
+        m_lights.push_back({prim->boundingBox(), emit});
+      }
+      m_world.add(std::move(prim));
     }
   }
   m_world.buildAccel(m_settings.accelMode);
