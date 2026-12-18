@@ -16,7 +16,7 @@ LD = g++
 # C flags
 CFLAGS =
 # C++ flags
-CXXFLAGS = -O3 -fopenmp
+CXXFLAGS = -O3 -march=native -ffast-math -fopenmp
 # C/C++ flags
 CPPFLAGS = -Wall -g
 # dependency-generation flags

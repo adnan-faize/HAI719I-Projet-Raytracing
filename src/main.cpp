@@ -86,7 +86,7 @@ int main(int argc, char **argv) {
     auto dirt = std::make_shared<ImageTexture>("data/brown_mud_leaves_01_diff_1k.ppm");
   auto material_dirt = std::make_shared<Lambertian>(dirt);
 
-  ObjectInstance ground1(ground1ID, material_dirt, ObjectInstance::Mesh);
+  ObjectInstance ground1(ground1ID, material_snow, ObjectInstance::Mesh);
   ground1.setTranslation(glm::vec3(0.f, 0.25f, 0.f));
     ObjectInstance ground2(ground2ID, material_dirt, ObjectInstance::Mesh);
   ground2.setTranslation(glm::vec3(0.f, 0.25f, 0.f));
@@ -146,12 +146,18 @@ int main(int argc, char **argv) {
   ObjectInstance squareInstance(squareID, material_checker,
                                 ObjectInstance::Square);
 
-  squareInstance.setScaling(glm::vec3(5.0f, 5.0f, 1.0f));
+  squareInstance.setScaling(glm::vec3(10.0f, 5.0f, 1.0f));
   squareInstance.setRotation(glm::vec3(-M_PI / 2.0f, 0.0f, 0.f));
   squareInstance.setTranslation(glm::vec3(0.f, -1.0f, 0.f));
 
   Scene::ObjectInstanceID squareInstanceID =
       g_mainScene.uploadObjectInstance(squareInstance);
+
+  auto lightMat = std::make_shared<DiffuseLight>(glm::vec3(8.f, 7.5f, 6.5f));
+  ObjectInstance lightSphere(0, lightMat, ObjectInstance::Sphere);
+  lightSphere.setTranslation(glm::vec3(2.f, 4.f, 2.f));
+  lightSphere.setScaling(glm::vec3(0.5f));
+  g_mainScene.uploadObjectInstance(lightSphere);
 
   // ObjectInstance &square = g_mainScene.objectInstance(squareInstanceID); //If
   // you want to retrive a reference to the object after it has been uploaded

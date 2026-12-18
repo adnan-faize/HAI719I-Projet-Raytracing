@@ -9,13 +9,15 @@
 enum class RenderMode { PathTracing, RayTracing };
 
 struct RenderSettings {
-  int width = 1600;
-  int height = 900;
-  int samples_per_pixel = 500;
-  int max_depth = 100;
-  float defocus_angle = 1.f;
+  int width = 1920;
+  int height = 1080;
+  int samples_per_pixel = 1000;
+  int max_depth = 16;
+  float defocus_angle = .6f;
   RenderMode mode = RenderMode::PathTracing;
   AccelMode accelMode = AccelMode::BVH;
+  float fogDensity = 0.02f;
+  glm::vec3 fogColor = glm::vec3(0.75f, 0.82f, 0.90f);
 };
 
 class RayTracingRenderer {

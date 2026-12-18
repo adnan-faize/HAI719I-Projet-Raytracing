@@ -61,8 +61,8 @@ public:
     if (m_image.width() == 0 || m_image.height() == 0)
       return glm::vec3(1.f, 0.f, 1.f);
 
-    float u = std::clamp(uv.x, 0.f, 1.f);
-    float v = 1.f - std::clamp(uv.y, 0.f, 1.f);
+    float u = uv.x - std::floor(uv.x);
+    float v = 1.f - (uv.y - std::floor(uv.y));
 
     unsigned int x = std::min(
         static_cast<unsigned int>(u * m_image.width()), m_image.width() - 1);

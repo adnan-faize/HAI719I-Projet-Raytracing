@@ -80,7 +80,8 @@ public:
     }
 
     toWorldIntersection(ray, bestT, localNormal, intersection);
-    intersection.uv = glm::vec2(bestU, bestV);
+    glm::vec3 localHit = localRay.at(bestT);
+    intersection.uv = glm::vec2(localHit.x * 0.5f, localHit.z * 0.5f);
     return true;
   }
 
@@ -265,28 +266,52 @@ private:
     return nodeIdx;
   }
 
-  void intersectBVH(int nodeIdx, const Ray &ray, float tMin, float &bestT,
+  void intersectBVH(int, const Ray &ray, float tMin, float &bestT,
                     float &bestU, float &bestV, int &bestTri) const {
-    const BVHNode &node = m_bvhNodes[nodeIdx];
-    if (!node.box.hit(ray, tMin, bestT))
+    glm::vec3 invDir = 1.0f / ray.direction();
+    int stack[64];
+    int sp = 0;
+    float rootT;
+    if (!m_bvhNodes[0].box.hitFast(ray.origin(), invDir, tMin, bestT, rootT))
       return;
+    stack[sp++] = 0;
 
-    if (node.count > 0) {
-      for (size_t i = 0; i < node.count; ++i) {
-        int triIdx = m_triIndices[node.start + i];
-        float t, u, v;
-        if (intersectTriangle(ray, triIdx, tMin, bestT, t, u, v)) {
-          bestT = t;
-          bestU = u;
-          bestV = v;
-          bestTri = triIdx;
+    while (sp > 0) {
+      const BVHNode &node = m_bvhNodes[stack[--sp]];
+      if (node.count > 0) {
+        for (size_t i = 0; i < node.count; ++i) {
+          int triIdx = m_triIndices[node.start + i];
+          float t, u, v;
+          if (intersectTriangle(ray, triIdx, tMin, bestT, t, u, v)) {
+            bestT = t;
+            bestU = u;
+            bestV = v;
+            bestTri = triIdx;
+          }
         }
+        continue;
       }
-      return;
-    }
 
-    intersectBVH(node.left, ray, tMin, bestT, bestU, bestV, bestTri);
-    intersectBVH(node.right, ray, tMin, bestT, bestU, bestV, bestTri);
+      float tLeft = 0.f, tRight = 0.f;
+      bool hitLeft = m_bvhNodes[node.left].box.hitFast(
+          ray.origin(), invDir, tMin, bestT, tLeft);
+      bool hitRight = m_bvhNodes[node.right].box.hitFast(
+          ray.origin(), invDir, tMin, bestT, tRight);
+
+      if (hitLeft && hitRight) {
+        if (tLeft < tRight) {
+          stack[sp++] = node.right;
+          stack[sp++] = node.left;
+        } else {
+          stack[sp++] = node.left;
+          stack[sp++] = node.right;
+        }
+      } else if (hitLeft) {
+        stack[sp++] = node.left;
+      } else if (hitRight) {
+        stack[sp++] = node.right;
+      }
+    }
   }
 
   int buildKDTree(const std::vector<int> &tris, const AABB &box, int depth) {

@@ -44,17 +44,24 @@ struct AABB {
   }
 
   bool hit(const Ray &ray, float tMin, float tMax) const {
+    glm::vec3 invDir = 1.0f / ray.direction();
+    float dummy;
+    return hitFast(ray.origin(), invDir, tMin, tMax, dummy);
+  }
+
+  bool hitFast(const glm::vec3 &origin, const glm::vec3 &invDir, float tMin,
+               float tMax, float &outTMin) const {
     for (int a = 0; a < 3; ++a) {
-      float invD = 1.0f / ray.direction()[a];
-      float t0 = (min[a] - ray.origin()[a]) * invD;
-      float t1 = (max[a] - ray.origin()[a]) * invD;
-      if (invD < 0.0f)
+      float t0 = (min[a] - origin[a]) * invDir[a];
+      float t1 = (max[a] - origin[a]) * invDir[a];
+      if (invDir[a] < 0.0f)
         std::swap(t0, t1);
       tMin = std::max(tMin, t0);
       tMax = std::min(tMax, t1);
       if (tMax < tMin)
         return false;
     }
+    outTMin = tMin;
     return true;
   }
 };
@@ -181,6 +188,40 @@ public:
     return hitAnything;
   }
 
+  bool anyHit(const Ray &ray, float t_min, float t_max) const {
+    if (m_mode == AccelMode::BVH && !m_bvhNodes.empty()) {
+      glm::vec3 invDir = 1.0f / ray.direction();
+      int stack[64];
+      int sp = 0;
+      stack[sp++] = 0;
+      Intersection temp;
+      while (sp > 0) {
+        const BVHNode &node = m_bvhNodes[stack[--sp]];
+        float dummy;
+        if (!node.box.hitFast(ray.origin(), invDir, t_min, t_max, dummy))
+          continue;
+        if (node.count > 0) {
+          for (size_t i = 0; i < node.count; ++i) {
+            if (m_objects[m_indices[node.start + i]]->intersect(ray, t_min,
+                                                                t_max, temp))
+              return true;
+          }
+        } else {
+          stack[sp++] = node.left;
+          stack[sp++] = node.right;
+        }
+      }
+      return false;
+    }
+
+    Intersection tempHit;
+    for (const auto &object : m_objects) {
+      if (object->intersect(ray, t_min, t_max, tempHit))
+        return true;
+    }
+    return false;
+  }
+
 private:
   struct BVHNode {
     AABB box;
@@ -239,30 +280,52 @@ private:
     return nodeIdx;
   }
 
-  bool intersectBVH(int nodeIdx, const Ray &ray, float tMin, float &bestT,
+  bool intersectBVH(int, const Ray &ray, float tMin, float &bestT,
                     Intersection &hit) const {
-    const BVHNode &node = m_bvhNodes[nodeIdx];
-    if (!node.box.hit(ray, tMin, bestT))
+    glm::vec3 invDir = 1.0f / ray.direction();
+    int stack[64];
+    int sp = 0;
+    float rootT;
+    if (!m_bvhNodes[0].box.hitFast(ray.origin(), invDir, tMin, bestT, rootT))
       return false;
+    stack[sp++] = 0;
 
     bool hitAny = false;
-    if (node.count > 0) {
-      Intersection temp;
-      for (size_t i = 0; i < node.count; ++i) {
-        if (m_objects[m_indices[node.start + i]]->intersect(ray, tMin, bestT,
-                                                            temp)) {
-          bestT = temp.distance;
-          hit = temp;
-          hitAny = true;
+    Intersection temp;
+    while (sp > 0) {
+      const BVHNode &node = m_bvhNodes[stack[--sp]];
+      if (node.count > 0) {
+        for (size_t i = 0; i < node.count; ++i) {
+          if (m_objects[m_indices[node.start + i]]->intersect(ray, tMin, bestT,
+                                                              temp)) {
+            bestT = temp.distance;
+            hit = temp;
+            hitAny = true;
+          }
         }
+        continue;
       }
-      return hitAny;
-    }
 
-    if (intersectBVH(node.left, ray, tMin, bestT, hit))
-      hitAny = true;
-    if (intersectBVH(node.right, ray, tMin, bestT, hit))
-      hitAny = true;
+      float tLeft = 0.f, tRight = 0.f;
+      bool hitLeft = m_bvhNodes[node.left].box.hitFast(
+          ray.origin(), invDir, tMin, bestT, tLeft);
+      bool hitRight = m_bvhNodes[node.right].box.hitFast(
+          ray.origin(), invDir, tMin, bestT, tRight);
+
+      if (hitLeft && hitRight) {
+        if (tLeft < tRight) {
+          stack[sp++] = node.right;
+          stack[sp++] = node.left;
+        } else {
+          stack[sp++] = node.left;
+          stack[sp++] = node.right;
+        }
+      } else if (hitLeft) {
+        stack[sp++] = node.left;
+      } else if (hitRight) {
+        stack[sp++] = node.right;
+      }
+    }
     return hitAny;
   }
 
