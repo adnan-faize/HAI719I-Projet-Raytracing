@@ -25,7 +25,8 @@ public:
       m_bounds.expand(p);
     }
 
-    if (m_mode == AccelMode::BVH && !m_triangles.empty()) {
+    if ((m_mode == AccelMode::BVH || m_mode == AccelMode::BVH_SAH) &&
+        !m_triangles.empty()) {
       buildBVH(0, m_triIndices.size());
     } else if (m_mode == AccelMode::KDTree && !m_triangles.empty()) {
       buildKDTree(m_triIndices, m_bounds, 0);
@@ -45,7 +46,8 @@ public:
     float bestU = 0.f, bestV = 0.f;
     int bestTri = -1;
 
-    if (m_mode == AccelMode::BVH && !m_bvhNodes.empty()) {
+    if ((m_mode == AccelMode::BVH || m_mode == AccelMode::BVH_SAH) &&
+        !m_bvhNodes.empty()) {
       intersectBVH(0, localRay, t_min, bestT, bestU, bestV, bestTri);
     } else if (m_mode == AccelMode::KDTree && !m_kdNodes.empty()) {
       intersectKDTree(0, localRay, t_min, bestT, bestU, bestV, bestTri);
@@ -186,76 +188,86 @@ private:
       return nodeIdx;
     }
 
-    constexpr int kBins = 12;
-    float bestCost = std::numeric_limits<float>::max();
-    int bestAxis = box.longestAxis();
-    float bestSplit = box.centroid()[bestAxis];
+    size_t mid = start + count / 2;
+    if (m_mode == AccelMode::BVH_SAH) {
+      constexpr int kBins = 12;
+      float bestCost = std::numeric_limits<float>::max();
+      int bestAxis = box.longestAxis();
+      float bestSplit = box.centroid()[bestAxis];
 
-    AABB centroidBox;
-    for (size_t i = start; i < end; ++i) {
-      centroidBox.expand(triangleCentroid(m_triIndices[i]));
-    }
-
-    for (int axis = 0; axis < 3; ++axis) {
-      float cMin = centroidBox.min[axis];
-      float cMax = centroidBox.max[axis];
-      if (cMax - cMin < 1e-6f)
-        continue;
-
-      AABB binBoxes[kBins];
-      size_t binCounts[kBins] = {};
-      float scale = static_cast<float>(kBins) / (cMax - cMin);
-
+      AABB centroidBox;
       for (size_t i = start; i < end; ++i) {
-        int triIdx = m_triIndices[i];
-        int b = std::clamp(
-            static_cast<int>((triangleCentroid(triIdx)[axis] - cMin) * scale),
-            0, kBins - 1);
-        binCounts[b]++;
-        binBoxes[b].expand(triangleBounds(triIdx));
+        centroidBox.expand(triangleCentroid(m_triIndices[i]));
       }
 
-      AABB leftBoxes[kBins - 1], rightBoxes[kBins - 1];
-      size_t leftCounts[kBins - 1], rightCounts[kBins - 1];
-      AABB curLeft, curRight;
-      size_t curLeftCount = 0, curRightCount = 0;
-
-      for (int i = 0; i < kBins - 1; ++i) {
-        curLeft.expand(binBoxes[i]);
-        curLeftCount += binCounts[i];
-        leftBoxes[i] = curLeft;
-        leftCounts[i] = curLeftCount;
-
-        int ri = kBins - 1 - i;
-        curRight.expand(binBoxes[ri]);
-        curRightCount += binCounts[ri];
-        rightBoxes[ri - 1] = curRight;
-        rightCounts[ri - 1] = curRightCount;
-      }
-
-      for (int i = 0; i < kBins - 1; ++i) {
-        if (leftCounts[i] == 0 || rightCounts[i] == 0)
+      for (int axis = 0; axis < 3; ++axis) {
+        float cMin = centroidBox.min[axis];
+        float cMax = centroidBox.max[axis];
+        if (cMax - cMin < 1e-6f)
           continue;
-        float cost = leftCounts[i] * leftBoxes[i].surfaceArea() +
-                     rightCounts[i] * rightBoxes[i].surfaceArea();
-        if (cost < bestCost) {
-          bestCost = cost;
-          bestAxis = axis;
-          bestSplit = cMin + (i + 1) * (cMax - cMin) / kBins;
+
+        AABB binBoxes[kBins];
+        size_t binCounts[kBins] = {};
+        float scale = static_cast<float>(kBins) / (cMax - cMin);
+
+        for (size_t i = start; i < end; ++i) {
+          int triIdx = m_triIndices[i];
+          int b = std::clamp(
+              static_cast<int>((triangleCentroid(triIdx)[axis] - cMin) * scale),
+              0, kBins - 1);
+          binCounts[b]++;
+          binBoxes[b].expand(triangleBounds(triIdx));
+        }
+
+        AABB leftBoxes[kBins - 1], rightBoxes[kBins - 1];
+        size_t leftCounts[kBins - 1], rightCounts[kBins - 1];
+        AABB curLeft, curRight;
+        size_t curLeftCount = 0, curRightCount = 0;
+
+        for (int i = 0; i < kBins - 1; ++i) {
+          curLeft.expand(binBoxes[i]);
+          curLeftCount += binCounts[i];
+          leftBoxes[i] = curLeft;
+          leftCounts[i] = curLeftCount;
+
+          int ri = kBins - 1 - i;
+          curRight.expand(binBoxes[ri]);
+          curRightCount += binCounts[ri];
+          rightBoxes[ri - 1] = curRight;
+          rightCounts[ri - 1] = curRightCount;
+        }
+
+        for (int i = 0; i < kBins - 1; ++i) {
+          if (leftCounts[i] == 0 || rightCounts[i] == 0)
+            continue;
+          float cost = leftCounts[i] * leftBoxes[i].surfaceArea() +
+                       rightCounts[i] * rightBoxes[i].surfaceArea();
+          if (cost < bestCost) {
+            bestCost = cost;
+            bestAxis = axis;
+            bestSplit = cMin + (i + 1) * (cMax - cMin) / kBins;
+          }
         }
       }
-    }
 
-    auto midIt = std::partition(
-        m_triIndices.begin() + start, m_triIndices.begin() + end,
-        [&](int idx) { return triangleCentroid(idx)[bestAxis] < bestSplit; });
-    size_t mid = static_cast<size_t>(midIt - m_triIndices.begin());
-    if (mid == start || mid == end) {
-      mid = start + count / 2;
+      auto midIt = std::partition(
+          m_triIndices.begin() + start, m_triIndices.begin() + end,
+          [&](int idx) { return triangleCentroid(idx)[bestAxis] < bestSplit; });
+      mid = static_cast<size_t>(midIt - m_triIndices.begin());
+      if (mid == start || mid == end) {
+        mid = start + count / 2;
+        std::nth_element(m_triIndices.begin() + start, m_triIndices.begin() + mid,
+                         m_triIndices.begin() + end, [&](int a, int b) {
+                           return triangleCentroid(a)[bestAxis] <
+                                  triangleCentroid(b)[bestAxis];
+                         });
+      }
+    } else {
+      int axis = box.longestAxis();
       std::nth_element(m_triIndices.begin() + start, m_triIndices.begin() + mid,
                        m_triIndices.begin() + end, [&](int a, int b) {
-                         return triangleCentroid(a)[bestAxis] <
-                                triangleCentroid(b)[bestAxis];
+                         return triangleCentroid(a)[axis] <
+                                triangleCentroid(b)[axis];
                        });
     }
 

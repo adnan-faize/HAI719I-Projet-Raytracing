@@ -32,11 +32,11 @@ glm::vec3 RayTracingRenderer::rayColor(int depth, const Ray &ray) {
       return glm::mix(c, m_settings.fogColor, fogFactor);
     };
     if (m_settings.mode == RenderMode::RayTracing) {
-      glm::vec3 emission = closestIntersection.material
-                               ? closestIntersection.material->emitted(
-                                     closestIntersection.uv,
-                                     closestIntersection.position)
-                               : glm::vec3(0.f);
+      glm::vec3 emission =
+          closestIntersection.material
+              ? closestIntersection.material->emitted(
+                    closestIntersection.uv, closestIntersection.position)
+              : glm::vec3(0.f);
       if (glm::dot(emission, emission) > 0.f) {
         return emission;
       }
@@ -47,7 +47,8 @@ glm::vec3 RayTracingRenderer::rayColor(int depth, const Ray &ray) {
         glm::vec3 att1, att2;
         bool hasSecondRay = false;
         if (closestIntersection.material->scatterDeterministic(
-                ray, closestIntersection, att1, ray1, att2, ray2, hasSecondRay)) {
+                ray, closestIntersection, att1, ray1, att2, ray2,
+                hasSecondRay)) {
           glm::vec3 result = att1 * rayColor(depth - 1, ray1);
           if (hasSecondRay) {
             result += att2 * rayColor(depth - 1, ray2);
@@ -144,12 +145,12 @@ glm::vec3 RayTracingRenderer::rayColor(int depth, const Ray &ray) {
         if (nDotL > 0.f) {
           Intersection shadowHit;
           Ray shadowRay(closestIntersection.position + 1e-4f * n, L);
-          bool occluded = m_world.intersect(shadowRay, 1e-4f, lightDist - 1e-3f,
-                                            shadowHit);
+          bool occluded =
+              m_world.intersect(shadowRay, 1e-4f, lightDist - 1e-3f, shadowHit);
           if (occluded && shadowHit.material &&
-              glm::dot(shadowHit.material->emitted(shadowHit.uv,
-                                                   shadowHit.position),
-                       glm::vec3(1.f)) > 0.f) {
+              glm::dot(
+                  shadowHit.material->emitted(shadowHit.uv, shadowHit.position),
+                  glm::vec3(1.f)) > 0.f) {
             occluded = false;
           }
           if (!occluded) {
@@ -171,9 +172,9 @@ glm::vec3 RayTracingRenderer::rayColor(int depth, const Ray &ray) {
 
     glm::vec3 color_from_scatter(0.f);
     if (depth <= m_settings.max_depth - 3) {
-      float p = std::clamp(
-          std::max({attenuation.r, attenuation.g, attenuation.b}), 0.05f,
-          0.95f);
+      float p =
+          std::clamp(std::max({attenuation.r, attenuation.g, attenuation.b}),
+                     0.05f, 0.95f);
       if (random_double() > p) {
         return color_from_emission + directLight;
       }

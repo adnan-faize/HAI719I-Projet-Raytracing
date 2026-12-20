@@ -1,7 +1,7 @@
 # HAI714I_tp
 
 Lastest output :
-![output](output.ppm)
+![output](out1.png)
 
 Code derived from GMINI
 -----------

@@ -66,7 +66,7 @@ struct AABB {
   }
 };
 
-enum class AccelMode { None, BVH, KDTree };
+enum class AccelMode { None, BVH, BVH_SAH, KDTree };
 #include <memory>
 
 class Primitive {
